@@ -1,0 +1,44 @@
+{
+  "name": "realide",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node server.js",
+    "build": "node build.js",
+    "postinstall": "node build.js",
+    "bench": "REALIDE_BENCH=1 node --test test/browser.test.js",
+    "desktop": "bash desktop/build.sh",
+    "desktop:bench": "node desktop/bench.js"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@deepseek-ai/cordis": "^4.2.1",
+    "@lezer/highlight": "^1.2.5",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "ajv": "^8.20.0",
+    "lucide": "^1.94.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
+  },
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE"
+}

@@ -1,0 +1,8 @@
+node_modules/
+public/dist/
+.DS_Store
+out/
+.codex/config.toml
+.mcp.json
+.env
+.env.*
