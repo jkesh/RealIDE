@@ -2,20 +2,29 @@
 
 ## macOS 桌面版
 
-构建后可将 `out/RealIDE.app` 拖入 `~/Applications`。通过 Finder 的“打开方式”或拖到应用图标打开文件和目录。通过「文件 → 新建项目…」或 ⇧⌘N 输入项目名称、选择存放目录和工作区，创建后直接打开空目录。同名目录不会被覆盖。窗口右上角「…」和工作区菜单也提供「新建项目」。⌘O 调出系统选择器，⇧⌘O 打开工作区选择框。⌘S 保存，⌘P 查找文件，⌘Q 退出。窗口关闭会退出进程，有未保存更改时提示确认。
+Apple Silicon，macOS 14 或更高版本。打开 DMG，将 RealIDE 拖入「应用程序」，或将 ZIP 解压后把应用移入 `~/Applications`。运行时使用内置 Node.js 24 和系统 WebKit，无需安装开发工具。当前本地构建使用临时签名，未经 Apple 公证。
+
+通过 Finder 的“打开方式”或拖到应用图标打开文件和目录。通过「文件 → 新建项目…」或 ⇧⌘N 输入项目名称、选择存放目录和工作区，创建后直接打开空目录。同名目录不会被覆盖。窗口右上角「…」和工作区菜单也提供「新建项目」。⌘O 调出系统选择器，⇧⌘O 打开工作区选择框。⌘S 保存，⌘P 查找文件，⌘Q 退出。窗口关闭会退出进程，有未保存更改时提示确认。
 
 首次启动复制网页版工作区记录至 ~/.realide/desktop，后续独立保存。MCP 新连接优先使用运行中的桌面版，桌面版关闭后可重新连接网页版。打开已知项目内的文件会切换到该项目。单独打开未知项目中的文件，内置文件工具仅能访问这个文件。要开放整个目录，请直接打开文件夹。
 
-桌面端使用 Swift、AppKit 与系统 WebKit。打开时先绘制最多 8 KiB 的只读文本或有限目录条目，随后由 CodeMirror 接管，编辑器就绪前请勿输入。Cordis 在子进程中运行，退出时随窗口结束。包中不带 Node 或 WebKit，构建时记录本机 Node 和源码目录。当前构建为 Apple Silicon、macOS 14 以上使用本地签名的版本。更换 Node 路径、插件、Skill 或前端文件后需要重新打包。
+首次启动没有工作区记录时，应用会打开独立的空项目。建议用 ⇧⌘N 在自己选择的文件夹里新建项目。通过「RealIDE → 复制 MCP 配置」取得当前应用的启动配置。移动应用后请重新复制配置。通过「帮助」查看应用许可和第三方声明。
+
+### 从源码构建
+
+桌面端由 Swift、AppKit、系统 WebKit 和 Cordis 组成。先显示原生预览，编辑器加载完成后可输入。退出时本地服务同步关闭。构建会打包插件和 Skill，修改它们后需重新构建。
+
+使用 Xcode Command Line Tools、官方 Node.js 24 macOS arm64 发行包（带原始签名及 LICENSE 文件）和 npm。制作 DMG 还需要 Python 3、uv 和支持 diskutil image 的 macOS 构建环境。
 
 ```sh
 npm ci
-npm run desktop
-npm run desktop:bench
-open out/RealIDE.app
+npm test
+npm run desktop:release
 ```
 
-构建需要 Xcode Command Line Tools 和 Node.js 24。构建命令只更新 out/RealIDE.app。桌面基准在独立目录打开两份约 30 KiB 文本，外层计时从创建进程开始，内层计时从 Swift 入口开始。原生绘制回调、编辑器就绪回调均不等于显示器实际出光时间。
+`out/` 包含应用、DMG、ZIP 和 SHA-256 清单。仅需构建应用时运行 `npm run desktop`。用 `npm run desktop:bench` 检查原生预览和编辑器，用 `npm run desktop:check` 检查独立启动和 MCP。发行脚本另会挂载磁盘映像、解压 ZIP 并验证其中的签名和应用功能。
+
+默认使用本地签名并保留 Node 官方签名。设置 `DEVELOPER_ID_APPLICATION` 可使用钥匙串里的 Developer ID Application 证书进行签名。脚本不向 Apple 提交公证，也不上传发行包。对外发布前需单独完成签名、公证、装订和分发验证，并在最后重新计算校验和。
 
 ## 网页版
 
@@ -30,12 +39,12 @@ npm start
 
 ## Agent
 
-先启动服务，再启动 Agent。项目级 `.codex/config.toml` 和 `.mcp.json` 由各自机器配置，已加入 Git 忽略列表。下面是 Codex 的项目级配置示例，将命令和参数替换为本机 Node 和 mcp.js 的绝对路径。
+先启动服务，再启动 Agent。项目级 `.codex/config.toml` 和 `.mcp.json` 由各自机器配置，已加入 Git 忽略列表。桌面版的 Codex 配置示例如下。请根据实际安装位置修改路径。网页版开发模式可改用本机 Node 和 mcp.js 的绝对路径。
 
 ```toml
 [mcp_servers.realide]
-command = "/path/to/node"
-args = ["/path/to/RealIDE/mcp.js"]
+command = "/Applications/RealIDE.app/Contents/MacOS/RealIDE"
+args = ["--mcp"]
 ```
 
 MCP 通过 stdio 连接，绑定连接时的活动项目，切换后请重新连接。服务重启后也需要重新连接。默认桥接信息和项目状态放在 ~/.realide，测试通过 REALIDE_HOME 隔离。

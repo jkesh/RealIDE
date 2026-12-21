@@ -486,7 +486,9 @@ function quick() {
   search($('modal'))
 }
 function projectDialog(create) {
-  const parent = state.single ? state.root : state.root.slice(0, state.root.lastIndexOf('/')) || '/'
+  const parent =
+    state.defaultParent ||
+    (state.single ? state.root : state.root.slice(0, state.root.lastIndexOf('/')) || '/')
   const spaces = [...new Set(state.projects.map((p) => p.workspace))]
     .map((w) => '<option value="' + esc(w) + '">')
     .join('')

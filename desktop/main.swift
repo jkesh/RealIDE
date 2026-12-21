@@ -1,6 +1,15 @@
 import AppKit
 import WebKit
 
+let runtime = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/node")
+if CommandLine.arguments.dropFirst().first == "--mcp" {
+  let script = Bundle.main.resourceURL!.appendingPathComponent("mcp.mjs")
+  let args: [UnsafeMutablePointer<CChar>?] = [strdup(runtime.path), strdup(script.path), nil]
+  args.withUnsafeBufferPointer { _ = execv(runtime.path, $0.baseAddress!) }
+  perror("RealIDE MCP")
+  exit(1)
+}
+
 let clock = ProcessInfo.processInfo
 let started = clock.systemUptime
 let env = clock.environment
@@ -35,7 +44,6 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
   let preview = Preview()
   var window: NSWindow!
   var web: WKWebView!
-  var paths: [String: String] = [:]
   var queue: [String] = []
   var base: URL?
   var lastPage: String?
@@ -59,10 +67,6 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
   func applicationDidFinishLaunching(_ notification: Notification) {
     trace("app ready")
     let resources = Bundle.main.resourceURL!
-    paths =
-      (try? JSONDecoder().decode(
-        [String: String].self,
-        from: Data(contentsOf: resources.appendingPathComponent("paths.json")))) ?? [:]
     if let target = env["REALIDE_TEST_FILE"] { queue = [target] }
     let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1300, height: 840)
     window = NSWindow(
@@ -112,19 +116,11 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
       preview.display()
       trace("window submitted")
       installMenu()
-      let node = [paths["node"], "/opt/homebrew/bin/node", "/usr/local/bin/node"].compactMap { $0 }
-        .first { fm.isExecutableFile(atPath: $0) }
-      guard let node else {
-        fail("未找到 Node.js 24，请安装后重试。")
-        return
-      }
-      host.executableURL = URL(fileURLWithPath: node)
+      host.executableURL = runtime
       host.arguments = [resources.appendingPathComponent("host.mjs").path]
-      if let root = paths["root"], fm.fileExists(atPath: root) {
-        host.currentDirectoryURL = URL(fileURLWithPath: root)
-      } else {
-        host.currentDirectoryURL = storage
-      }
+      let workspace = storage.appendingPathComponent("未命名项目", isDirectory: true)
+      try fm.createDirectory(at: workspace, withIntermediateDirectories: true)
+      host.currentDirectoryURL = workspace
       host.environment = [
         "REALIDE_HOME": storage.path, "REALIDE_DESKTOP": "1", "PORT": "0",
         "HOME": NSHomeDirectory(), "PATH": env["PATH"] ?? "/usr/bin:/bin",
@@ -340,6 +336,26 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
       }
     }
   }
+  @objc func copyMCP() {
+    let server: [String: Any] = ["command": Bundle.main.executableURL!.path, "args": ["--mcp"]]
+    guard
+      let data = try? JSONSerialization.data(
+        withJSONObject: ["mcpServers": ["realide": server]],
+        options: [.prettyPrinted, .withoutEscapingSlashes]),
+      let config = String(data: data, encoding: .utf8)
+    else { return }
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(config, forType: .string)
+  }
+
+  @objc func licenses(_ item: NSMenuItem) {
+    if let name = item.representedObject as? String,
+      let file = Bundle.main.url(forResource: name, withExtension: "txt")
+    {
+      NSWorkspace.shared.open(file)
+    }
+  }
+
   func installMenu() {
     let bar = NSMenu()
     func menu(_ title: String) -> NSMenu {
@@ -349,6 +365,11 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
       return m
     }
     let app = menu("RealIDE")
+    app.addItem(
+      withTitle: "关于 RealIDE", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+      keyEquivalent: "")
+    app.addItem(withTitle: "复制 MCP 配置", action: #selector(copyMCP), keyEquivalent: "").target = self
+    app.addItem(.separator())
     app.addItem(
       withTitle: "隐藏 RealIDE", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
     app.addItem(
@@ -379,6 +400,12 @@ final class Desktop: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
     view.addItem(
       withTitle: "全屏", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f"
     ).keyEquivalentModifierMask = [.control, .command]
+    let help = menu("帮助")
+    for (title, name) in [("RealIDE 许可", "LICENSE"), ("第三方许可", "ThirdPartyNotices")] {
+      let item = help.addItem(withTitle: title, action: #selector(licenses(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = name
+    }
     NSApp.mainMenu = bar
   }
   func windowShouldClose(_ sender: NSWindow) -> Bool {

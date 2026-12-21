@@ -3,9 +3,13 @@
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>RealIDE</string>
 <key>CFBundleExecutable</key><string>RealIDE</string>
-<key>CFBundleIdentifier</key><string>local.realide.desktop</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleIdentifier</key><string>io.github.jkesh.RealIDE</string>
+<key>CFBundleDisplayName</key><string>RealIDE</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
+<key>NSHumanReadableCopyright</key><string>Copyright © 2026 Jkesh0x37</string>
+<key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>RealIDE</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>

@@ -10,7 +10,9 @@
     "postinstall": "node build.js",
     "bench": "REALIDE_BENCH=1 node --test test/browser.test.js",
     "desktop": "bash desktop/build.sh",
-    "desktop:bench": "node desktop/bench.js"
+    "desktop:bench": "node desktop/bench.js",
+    "desktop:release": "bash desktop/release.sh",
+    "desktop:check": "node desktop/check-package.js"
   },
   "keywords": [],
   "author": "",

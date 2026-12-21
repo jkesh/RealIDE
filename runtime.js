@@ -3,6 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, existsSync } from 'node:fs'
 import { stat, realpath, writeFile, rename } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
+import { homedir } from 'node:os'
 import Ajv from 'ajv'
 
 const validate = new Ajv()
@@ -67,6 +68,7 @@ export async function createRuntime(home, root, notify, first = '') {
   await persist()
   const snapshot = () => ({
     ...project(),
+    defaultParent: project().root === path.join(home, '未命名项目') ? homedir() : undefined,
     projects: projects.map(({ id, root, workspace, single }) => ({
       id,
       root,
